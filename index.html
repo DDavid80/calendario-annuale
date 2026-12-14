@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendario Annuale — Italia</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #1a2332; --muted: #5b6b82; --grid: #b9c4d0;
+    --sat-bg: #e3eef9; --sat-tx: #2471a3;
+    --sun-bg: #fdecea; --sun-tx: #c0392b;
+    --hol-bg: #c0392b; --pat-bg: #e67e22;
+  }
+  body {
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #10151f; color: #e8edf5; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 14px 10px 22px;
+  }
+  /* ---------- barra comandi (scura, stile dashboard) ---------- */
+  .controls {
+    width: min(1400px, 98vw); display: flex; flex-wrap: wrap; gap: 10px 18px;
+    align-items: center; justify-content: space-between;
+    background: #1a2332; border: 1px solid #2b3850; border-radius: 12px;
+    padding: 10px 16px; margin-bottom: 14px;
+  }
+  .controls .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .controls .brand { font-weight: 700; font-size: 15px; letter-spacing: .4px; }
+  .controls .brand span { color: #8fb8dd; font-weight: 400; }
+  .controls button {
+    background: #24334d; color: #e8edf5; border: 1px solid #35496b;
+    border-radius: 8px; padding: 6px 12px; font-size: 14px; cursor: pointer;
+  }
+  .controls button:hover { background: #2e4162; }
+  .controls input[type="number"] {
+    width: 84px; background: #10151f; color: #fff; border: 1px solid #35496b;
+    border-radius: 8px; padding: 6px 8px; font-size: 15px; font-weight: 700; text-align: center;
+  }
+  .controls label { font-size: 13.5px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .controls input[type="checkbox"] { width: 16px; height: 16px; accent-color: #e67e22; cursor: pointer; }
+  .controls .print { background: #c0392b; border-color: #e74c3c; font-weight: 700; }
+  .controls .seg { display: flex; border: 1px solid #35496b; border-radius: 8px; overflow: hidden; }
+  .controls .seg button { border: none; border-radius: 0; background: #10151f; }
+  .controls .seg button.active { background: #2471a3; color: #fff; font-weight: 700; }
+  .controls .print:hover { background: #d64541; }
+
+  /* ---------- foglio calendario ---------- */
+  .sheet {
+    --fs: 1;
+    container-type: inline-size;
+    width: min(1400px, 98vw); aspect-ratio: 297 / 210;
+    background: #fff; color: var(--ink); border-radius: 6px;
+    padding: 2.2% 2.6% 1.6%; display: flex; flex-direction: column;
+    box-shadow: 0 10px 34px rgba(0,0,0,.45);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .sheet-head { display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 2px solid var(--ink); padding-bottom: .45em; }
+  .sheet.portrait { width: min(980px, 98vw); aspect-ratio: 210 / 297; --fs: 1.22; }
+  .sheet.portrait .months { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); }
+  .sheet.portrait .holidays .cols { grid-template-columns: repeat(3, 1fr); }
+  .sheet-head h1 { font-size: calc(2.45cqw * var(--fs)); letter-spacing: .5px; line-height: 1; }
+  .sheet-head .sub { color: var(--muted); font-size: calc(.95cqw * var(--fs)); margin-top: .35em; letter-spacing: .6px; }
+  .legend { display: flex; gap: 1.1em; font-size: calc(.95cqw * var(--fs)); padding-bottom: .2em; flex-wrap: wrap; justify-content: flex-end; }
+  .legend .item { display: flex; align-items: center; gap: .45em; }
+  .legend .sw { width: 1.05em; height: 1.05em; border-radius: .25em; border: 1px solid; display: inline-block; }
+  .sw-sat { background: var(--sat-bg); border-color: var(--sat-tx); }
+  .sw-sun { background: var(--sun-bg); border-color: var(--sun-tx); }
+  .sw-hol { background: var(--hol-bg); border-color: var(--hol-bg); }
+  .sw-pat { background: var(--pat-bg); border-color: var(--pat-bg); }
+
+  .months { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(3, 1fr); gap: 1.1% 1.2%; padding-top: 1.1%; min-height: 0; }
+  .month { border: 1px solid var(--grid); border-radius: 7px; overflow: hidden;
+    display: flex; flex-direction: column; background: #fff; }
+  .month h2 { color: #fff; font-size: calc(1.15cqw * var(--fs)); padding: .32em .6em; letter-spacing: .6px; }
+  .month table { flex: 1; width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .month th, .month td { text-align: center; vertical-align: middle; padding: 0; }
+  .month th { font-size: calc(.85cqw * var(--fs)); color: var(--muted); height: 1.9em; }
+  .month th.sat { color: var(--sat-tx); background: var(--sat-bg); }
+  .month th.sun { color: var(--sun-tx); background: var(--sun-bg); }
+  .month td { font-size: calc(1.05cqw * var(--fs)); font-weight: 600; color: #111c2b; }
+  .month td.sat { background: var(--sat-bg); color: var(--sat-tx); font-weight: 700; }
+  .month td.sun { background: var(--sun-bg); color: var(--sun-tx); font-weight: 700; }
+  .month td.hol { background: var(--hol-bg); color: #fff; font-weight: 700; }
+  .month td.pat { background: var(--pat-bg); color: #fff; font-weight: 700; }
+  .month th.wk, .month td.wk { color: #9aa7ba; font-size: calc(.82cqw * var(--fs)); font-weight: 400; }
+
+  .holidays { padding-top: 1%; }
+  .holidays h3 { font-size: calc(1.1cqw * var(--fs)); letter-spacing: .4px; margin-bottom: .45em; }
+  .holidays .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 2%; }
+  .holidays .entry { font-size: calc(.92cqw * var(--fs)); line-height: 1.55; white-space: nowrap; }
+  .holidays .entry b { color: var(--sun-tx); }
+  .holidays .entry b.pat { color: var(--pat-bg); }
+  .sheet-foot { display: flex; justify-content: space-between; color: var(--muted);
+    font-size: calc(.8cqw * var(--fs)); padding-top: .9%; }
+
+  @media (max-width: 760px) {
+    .months { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, 1fr); }
+    .sheet { aspect-ratio: auto; }
+    .holidays .cols { grid-template-columns: repeat(2, 1fr); }
+    .holidays .entry { white-space: normal; }
+  }
+
+  @page landscape-page { size: A4 landscape; margin: 8mm; }
+  @page portrait-page { size: A4 portrait; margin: 8mm; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .controls { display: none !important; }
+    .sheet { page: landscape-page; width: 100%; height: 194mm; aspect-ratio: auto;
+      box-shadow: none; border-radius: 0; padding: 0; }
+    .sheet.portrait { page: portrait-page; width: 100%; height: 281mm; }
+    .sheet:not(.portrait) .months { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); }
+    .sheet.portrait .months { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); }
+    .sheet:not(.portrait) .holidays .cols { grid-template-columns: repeat(4, 1fr); }
+    .sheet.portrait .holidays .cols { grid-template-columns: repeat(3, 1fr); }
+    .holidays .entry { white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <div class="group">
+    <div class="brand">Calendario Annuale <span>· Italia</span></div>
+  </div>
+  <div class="group">
+    <button id="prev" title="Anno precedente">&#9664;</button>
+    <input type="number" id="year" min="1900" max="2200" step="1">
+    <button id="next" title="Anno successivo">&#9654;</button>
+    <button id="today">Anno corrente</button>
+  </div>
+  <div class="group">
+    <div class="seg" role="group" aria-label="Orientamento foglio">
+      <button id="oriLand" class="active">Orizzontale</button>
+      <button id="oriPort">Verticale</button>
+    </div>
+    <label><input type="checkbox" id="optHolidays" checked> Festivi nazionali</label>
+    <label><input type="checkbox" id="optPatron" checked> Patrono di Genova</label>
+    <label><input type="checkbox" id="optWeeks" checked> Numeri settimana</label>
+    <button class="print" id="printBtn">Stampa / PDF A4</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet"></div>
+
+<script>
+"use strict";
+const MONTHS = ["GENNAIO","FEBBRAIO","MARZO","APRILE","MAGGIO","GIUGNO",
+                "LUGLIO","AGOSTO","SETTEMBRE","OTTOBRE","NOVEMBRE","DICEMBRE"];
+const MONTH_COLORS = ["#1f4e79","#0e7c86","#1e7d46","#5d8a00",
+                      "#4c8c00","#9a6a00","#c25e00","#d35400",
+                      "#c0392b","#6c3483","#1f618d","#117a65"];
+const WEEKDAYS = ["Lu","Ma","Me","Gi","Ve","Sa","Do"];
+const WD_SHORT = ["Lun","Mar","Mer","Gio","Ven","Sab","Dom"];
+const MON_SHORT = ["Gen","Feb","Mar","Apr","Mag","Giu","Lug","Ago","Set","Ott","Nov","Dic"];
+
+function easterSunday(year) {
+  // Computo gregoriano anonimo
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);       // 3=marzo, 4=aprile
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+
+function italianHolidays(year) {
+  // mappa "mese-giorno" (mese 1-12) -> nome
+  const map = new Map();
+  const add = (m, d, name) => map.set(m + "-" + d, name);
+  add(1, 1, "Capodanno");
+  add(1, 6, "Epifania");
+  const easter = easterSunday(year);
+  add(easter.getMonth() + 1, easter.getDate(), "Pasqua");
+  const monday = new Date(easter); monday.setDate(easter.getDate() + 1);
+  add(monday.getMonth() + 1, monday.getDate(), "Lunedì dell'Angelo");
+  add(4, 25, "Liberazione");
+  add(5, 1, "Festa del Lavoro");
+  add(6, 2, "Festa della Repubblica");
+  add(8, 15, "Ferragosto");
+  if (year >= 2026) add(10, 4, "S. Francesco d'Assisi");  // Legge 151/2025
+  add(11, 1, "Tutti i Santi");
+  add(12, 8, "Immacolata");
+  add(12, 25, "Natale");
+  add(12, 26, "S. Stefano");
+  return map;
+}
+
+function tint(hex, keep) {
+  // schiarisce un colore verso il bianco; keep = quota di colore originale
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    .map(v => Math.round(255 - (255 - v) * keep));
+  return "rgb(" + ch.join(",") + ")";
+}
+
+function isoWeek(date) {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = (d.getUTCDay() + 6) % 7;              // lunedì = 0
+  d.setUTCDate(d.getUTCDate() - dayNum + 3);           // giovedì della stessa settimana
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  const fDayNum = (firstThursday.getUTCDay() + 6) % 7;
+  firstThursday.setUTCDate(firstThursday.getUTCDate() - fDayNum + 3);
+  return 1 + Math.round((d - firstThursday) / (7 * 24 * 3600 * 1000));
+}
+
+function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
+
+function render(year, showHolidays, showPatron, orientation, showWeeks) {
+  document.getElementById('sheet').classList.toggle('portrait', orientation === 'portrait');
+  const holidays = showHolidays ? italianHolidays(year) : new Map();
+  const patronKey = "6-24";
+  const leap = isLeap(year);
+
+  let legend = '<span class="item"><span class="sw sw-sat"></span>Sabato</span>' +
+               '<span class="item"><span class="sw sw-sun"></span>Domenica</span>';
+  if (showHolidays) legend += '<span class="item"><span class="sw sw-hol"></span>Festivo Nazionale</span>';
+  if (showPatron)   legend += '<span class="item"><span class="sw sw-pat"></span>Patrono di Genova</span>';
+
+  let html = '<div class="sheet-head"><div>' +
+    '<h1>CALENDARIO ' + year + '</h1>' +
+    '<div class="sub">ITALIA &nbsp;•&nbsp; ANNO ' + (leap ? 'BISESTILE (366 GIORNI)' : 'NON BISESTILE (365 GIORNI)') + '</div>' +
+    '</div><div class="legend">' + legend + '</div></div>';
+
+  html += '<div class="months">';
+  for (let m = 0; m < 12; m++) {
+    const color = MONTH_COLORS[m];
+    const first = new Date(year, m, 1);
+    const startOffset = (first.getDay() + 6) % 7;          // lunedì = 0
+    const daysInMonth = new Date(year, m + 1, 0).getDate();
+    html += '<div class="month"><h2 style="background:' + color + '">' + MONTHS[m] + '</h2><table>';
+    if (showWeeks) {
+      html += '<colgroup><col style="width:11%">' + '<col>'.repeat(7) + '</colgroup>';
+    }
+    html += '<tr>' + (showWeeks
+      ? '<th class="wk" style="background:' + tint(color, 0.14) + '">s</th>' : '') +
+      WEEKDAYS.map((wd, i) => {
+      const cls = i === 5 ? ' class="sat"' : i === 6 ? ' class="sun"' : '';
+      const style = i < 5 ? ' style="background:' + tint(color, 0.14) + '"' : '';
+      return '<th' + cls + style + '>' + wd + '</th>';
+    }).join('') + '</tr>';
+    let day = 1;
+    for (let week = 0; week < 6; week++) {
+      html += '<tr>';
+      if (showWeeks) {
+        const rowHasDays = day <= daysInMonth;
+        const monday = new Date(year, m, 1 - startOffset + week * 7);
+        html += '<td class="wk">' + (rowHasDays ? isoWeek(monday) : '') + '</td>';
+      }
+      for (let dow = 0; dow < 7; dow++) {
+        if ((week === 0 && dow < startOffset) || day > daysInMonth) {
+          const cls = dow === 5 ? ' class="sat"' : dow === 6 ? ' class="sun"' : '';
+          html += '<td' + cls + '></td>';
+        } else {
+          const key = (m + 1) + "-" + day;
+          let cls = '';
+          if (holidays.has(key)) cls = ' class="hol"';
+          else if (showPatron && key === patronKey) cls = ' class="pat"';
+          else if (dow === 5) cls = ' class="sat"';
+          else if (dow === 6) cls = ' class="sun"';
+          html += '<td' + cls + '>' + day + '</td>';
+          day++;
+        }
+      }
+      html += '</tr>';
+    }
+    html += '</table></div>';
+  }
+  html += '</div>';
+
+  // elenco festività a colonne, ordine cronologico
+  const entries = [];
+  if (showHolidays) {
+    const easter = easterSunday(year);
+    const eKey = (easter.getMonth() + 1) + "-" + easter.getDate();
+    const monday = new Date(easter); monday.setDate(easter.getDate() + 1);
+    const mKey = (monday.getMonth() + 1) + "-" + monday.getDate();
+    for (const [key, name] of holidays) {
+      if (key === mKey) continue;
+      const [mm, dd] = key.split("-").map(Number);
+      const wd = WD_SHORT[(new Date(year, mm - 1, dd).getDay() + 6) % 7];
+      if (key === eKey) {
+        const wdM = WD_SHORT[(monday.getDay() + 6) % 7];
+        entries.push({ sort: mm * 100 + dd, pat: false,
+          label: wd + " " + dd + " / " + wdM + " " + monday.getDate() + " " + MON_SHORT[mm - 1],
+          name: "Pasqua e Lunedì dell'Angelo" });
+      } else {
+        entries.push({ sort: mm * 100 + dd, pat: false,
+          label: wd + " " + dd + " " + MON_SHORT[mm - 1], name });
+      }
+    }
+  }
+  if (showPatron) {
+    const wd = WD_SHORT[(new Date(year, 5, 24).getDay() + 6) % 7];
+    entries.push({ sort: 624, pat: true, label: wd + " 24 Giu",
+                   name: "S. Giovanni Battista (Genova)" });
+  }
+  entries.sort((a, b) => a.sort - b.sort);
+
+  if (entries.length) {
+    const nCols = orientation === 'portrait' ? 3 : 4;
+    const perCol = Math.ceil(entries.length / nCols);
+    html += '<div class="holidays"><h3>FESTIVITÀ NAZIONALI PREVISTE IN ITALIA – ' + year + '</h3><div class="cols">';
+    for (let col = 0; col < nCols; col++) {
+      html += '<div>';
+      for (const e of entries.slice(col * perCol, (col + 1) * perCol)) {
+        html += '<div class="entry"><b' + (e.pat ? ' class="pat"' : '') + '>' +
+                e.label + '</b> &nbsp;–&nbsp; ' + e.name + '</div>';
+      }
+      html += '</div>';
+    }
+    html += '</div></div>';
+  }
+
+  html += '<div class="sheet-foot"><span>Calendario Annuale ' + year +
+          ' • Settimane Lun–Dom</span><span>Pagina 1 di 1</span></div>';
+
+  document.getElementById('sheet').innerHTML = html;
+  document.title = 'Calendario ' + year + ' — Italia';
+}
+
+/* stato: bridge Muse se presente, altrimenti locale */
+const defaults = { year: 2027, holidays: true, patron: true, orientation: 'landscape', weeks: true };
+let state = Object.assign({}, defaults);
+const bridge = (typeof window !== 'undefined' && window.hatchWidget) ? window.hatchWidget : null;
+if (bridge && bridge.getState) {
+  try { state = Object.assign({}, defaults, bridge.getState(defaults) || {}); } catch (e) {}
+}
+function save() { if (bridge && bridge.setState) { try { bridge.setState(state); } catch (e) {} } }
+
+const yearInput = document.getElementById('year');
+const optHolidays = document.getElementById('optHolidays');
+const optPatron = document.getElementById('optPatron');
+const optWeeks = document.getElementById('optWeeks');
+
+function apply() {
+  yearInput.value = state.year;
+  optHolidays.checked = !!state.holidays;
+  optPatron.checked = !!state.patron;
+  optWeeks.checked = !!state.weeks;
+  document.getElementById('oriLand').classList.toggle('active', state.orientation !== 'portrait');
+  document.getElementById('oriPort').classList.toggle('active', state.orientation === 'portrait');
+  render(state.year, state.holidays, state.patron, state.orientation, state.weeks);
+}
+function update(patch) { state = Object.assign({}, state, patch); save(); apply(); }
+
+document.getElementById('prev').addEventListener('click', () => update({ year: state.year - 1 }));
+document.getElementById('next').addEventListener('click', () => update({ year: state.year + 1 }));
+document.getElementById('today').addEventListener('click', () => update({ year: new Date().getFullYear() }));
+yearInput.addEventListener('change', () => {
+  const y = parseInt(yearInput.value, 10);
+  if (y >= 1900 && y <= 2200) update({ year: y }); else apply();
+});
+optHolidays.addEventListener('change', () => update({ holidays: optHolidays.checked }));
+optPatron.addEventListener('change', () => update({ patron: optPatron.checked }));
+optWeeks.addEventListener('change', () => update({ weeks: optWeeks.checked }));
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+document.getElementById('oriLand').addEventListener('click', () => update({ orientation: 'landscape' }));
+document.getElementById('oriPort').addEventListener('click', () => update({ orientation: 'portrait' }));
+window.addEventListener('hatch-widget-state', (e) => {
+  if (e.detail && e.detail.state) { state = Object.assign({}, defaults, e.detail.state); apply(); }
+});
+
+apply();
+</script>
+</body>
+</html>
