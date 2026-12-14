@@ -366,7 +366,25 @@ yearInput.addEventListener('change', () => {
 optHolidays.addEventListener('change', () => update({ holidays: optHolidays.checked }));
 optPatron.addEventListener('change', () => update({ patron: optPatron.checked }));
 optWeeks.addEventListener('change', () => update({ weeks: optWeeks.checked }));
-document.getElementById('printBtn').addEventListener('click', () => window.print());
+function printSheet() {
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform || ''));
+  if (!isIOS) { window.print(); return; }
+  /* su iPhone/iPad window.print() spesso non apre nulla, specie da PWA:
+     apro il foglio da solo in una nuova scheda e stampo da lì */
+  const w = window.open('', '_blank');
+  if (!w) { window.print(); return; }
+  const css = document.querySelector('style').textContent;
+  const sheet = document.getElementById('sheet').outerHTML;
+  w.document.write('<!DOCTYPE html><html lang="it"><head><meta charset="UTF-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>Calendario ' + state.year + ' — Italia</title><style>' + css + '</style></head>' +
+    '<body>' + sheet + '</body></html>');
+  w.document.close();
+  w.focus();
+  setTimeout(() => { try { w.print(); } catch (e) {} }, 700);
+}
+document.getElementById('printBtn').addEventListener('click', printSheet);
 document.getElementById('oriLand').addEventListener('click', () => update({ orientation: 'landscape' }));
 document.getElementById('oriPort').addEventListener('click', () => update({ orientation: 'portrait' }));
 window.addEventListener('hatch-widget-state', (e) => {
