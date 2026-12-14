@@ -28,6 +28,7 @@
   .controls .group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .controls .brand { font-weight: 700; font-size: 15px; letter-spacing: .4px; }
   .controls .brand span { color: #8fb8dd; font-weight: 400; }
+  .controls .credit { color: #5b6b82; font-size: 10px; font-weight: 400; margin-top: 2px; }
   .controls button {
     background: #24334d; color: #e8edf5; border: 1px solid #35496b;
     border-radius: 8px; padding: 6px 12px; font-size: 14px; cursor: pointer;
@@ -97,10 +98,13 @@
     font-size: calc(.8cqw * var(--fs)); padding-top: .9%; }
 
   @media (max-width: 760px) {
-    .months { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, 1fr); }
-    .sheet { aspect-ratio: auto; }
-    .holidays .cols { grid-template-columns: repeat(2, 1fr); }
+    /* su telefono i caratteri in cqw diventerebbero ~4px: riscalati per restare leggibili */
+    .sheet, .sheet.portrait { --fs: 2.7; aspect-ratio: auto; }
+    .months, .sheet.portrait .months { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, 1fr); }
+    .holidays .cols, .sheet.portrait .holidays .cols { grid-template-columns: repeat(2, 1fr); }
     .holidays .entry { white-space: normal; }
+    .sheet-head { flex-direction: column; align-items: flex-start; gap: .4em; }
+    .legend { justify-content: flex-start; }
   }
 
   @page landscape-page { size: A4 landscape; margin: 8mm; }
@@ -109,13 +113,15 @@
     body { background: #fff; padding: 0; }
     .controls { display: none !important; }
     .sheet { page: landscape-page; width: 100%; height: 194mm; aspect-ratio: auto;
-      box-shadow: none; border-radius: 0; padding: 0; }
-    .sheet.portrait { page: portrait-page; width: 100%; height: 281mm; }
+      --fs: 1; box-shadow: none; border-radius: 0; padding: 0; }
+    .sheet.portrait { page: portrait-page; width: 100%; height: 281mm; --fs: 1.22; }
     .sheet:not(.portrait) .months { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); }
     .sheet.portrait .months { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); }
     .sheet:not(.portrait) .holidays .cols { grid-template-columns: repeat(4, 1fr); }
     .sheet.portrait .holidays .cols { grid-template-columns: repeat(3, 1fr); }
     .holidays .entry { white-space: nowrap; }
+    .sheet-head { flex-direction: row; align-items: flex-end; }
+    .legend { justify-content: flex-end; }
   }
 </style>
 </head>
@@ -123,7 +129,7 @@
 
 <div class="controls">
   <div class="group">
-    <div class="brand">Calendario Annuale <span>· Italia</span></div>
+    <div class="brand">Calendario Annuale <span>· Italia</span><div class="credit">Created by Del Cielo D.</div></div>
   </div>
   <div class="group">
     <button id="prev" title="Anno precedente">&#9664;</button>
@@ -319,7 +325,7 @@ function render(year, showHolidays, showPatron, orientation, showWeeks) {
   }
 
   html += '<div class="sheet-foot"><span>Calendario Annuale ' + year +
-          ' • Settimane Lun–Dom</span><span>Pagina 1 di 1</span></div>';
+          ' • Settimane Lun–Dom</span><span>Created by Del Cielo D.</span><span>Pagina 1 di 1</span></div>';
 
   document.getElementById('sheet').innerHTML = html;
   document.title = 'Calendario ' + year + ' — Italia';
